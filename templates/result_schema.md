@@ -29,21 +29,20 @@
 
 每项必须含 `required`、`measured`、`pass`（布尔）；`all_pass` 为所有 `pass` 的与。
 
-## result.json（`scripts/make_result.py` 生成）
+## result.json（`export_artwork.py` 自动写出；`scripts/make_result.py` 可刷新）
 
 | 字段 | 含义 |
 |---|---|
-| `case_id` | 案例 id（来自 `--case` 的 case.json，或要求里的 case_id，或文件名去扩展名） |
-| `status` | `success`（文件存在且全过）/ `partial`（有文件但有检查未过）/ `failed`（无导出文件） |
-| `skill` | `{name, version}` |
-| `requirement` | 12 字段要求回显 |
-| `outputs` | `{artwork, preflight, artwork_exists}` |
+| `case_id` | 案例 id（自动发现 `case.json` 的 `case_id`/`caseId`/`id`；没有时用要求里的 case_id 或文件名去扩展名） |
+| `status` / `success` | `success`（文件存在且全过）/ `partial`（有文件但有检查未过）/ `failed`（异常或无文件）；`success` 为布尔便捷字段 |
 | `all_pass` | 与 preflight 一致 |
-| `checks` | 复制 preflight 的 checks |
-| `sources` | 输入/输出文件角色清单 |
-| `limitations` | 未通过检查项或缺文件说明（无则空数组） |
-| `uncertainty` | 不确定项（如未指定 fonts 模式） |
-| `generated_at` | UTC 时间戳 |
+| `file` / `file_name` / `format` / `preflight_file` | 产物文件名、格式与 preflight 文件名 |
+| `preflight` / `checks` / `metrics` / `required` / `passes` / `failures` | 完整实测报告与按项展开 |
+| `outputs` / `files` / `artifacts` | 输出文件清单（`artifacts` 为 `{path, role}` 列表） |
+| `limitations` / `uncertainty` / `changes` / `sources` / `summary` | 诚实边界、来源与摘要 |
+| `requirement` / `environment` / `generator` / `generated_at` | 要求回显、依赖版本、生成器与 UTC 时间 |
+| `output_contract` / `_contract` | 若发现 `case.json` 的 `output_contract`：字段清单、`mapped`、`missing`；各字段值写在顶层同名键 |
+| `error_type` / `error` | 仅失败时：异常类型与信息 |
 
 ## 命令行
 

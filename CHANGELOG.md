@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v1.1（2026-12-21）
+
+- `export_artwork.py` **直接写 `result.json`**（不再依赖另跑脚本）：平台统一结果信封，含 `case_id`、`output_contract` 字段映射（`list[str]`/`list[dict]`/`dict`/JSON-Schema 形态）、`status`/`success`/`all_pass`/`checks`/`limitations`/`artifacts`/`outputs`/`sources`/`uncertainty`/`environment` 等；自动在要求/脚本目录、cwd、`/input` 查找 `case.json`。
+- 异常兜底：缺脚本/非法格式/作图报错 → 写失败 `preflight.json`（各项 `pass:false`）与 `result.json(status=failed, error)`，一行 `ERROR:`，退出码 4（不吐大段 traceback）。
+- 要求解析增强：别名、嵌套小节（`dimensions`/`export` 等）、单位后缀（`_cm`/`_in`/`_px`）、布尔/字体写法归一。
+- 布局兜底增强：文字互相重叠检测（>25% 小框面积）→ `tight_layout`/缩字号直至不重叠不裁切。
+- `scripts/make_result.py` 复用核心组装逻辑；`scripts/selfcheck.py` 继续做契约闸门。
+
 ## v1.0（2026-12-21）
 
 - `export_artwork.py`：单个自包含入口（读 12 字段要求 → `make_figure()` → 尺寸/布局适配 → 透明度白底拼合 → 字体嵌入或 TextPath 转曲 → 全描边线宽下限 → TIFF/PDF/EPS 导出 → 重新打开文件实测 → `preflight.json`）。

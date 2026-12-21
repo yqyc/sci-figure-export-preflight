@@ -50,6 +50,13 @@
 
 `preflight.json` 的 `required` 用题目示例口径（`<= 240`、`>= 0.5`、`<= 5`、`embed/outline`、`none` 等）；`pass` 判定：宽度 `±0.5mm`、高度 `≤ 上限 + 0.15mm` 容差、dpi TIFF `±1` / 位图 `≥ 要求`、线宽 `≥ 要求 − 0.01`、文件大小 `≤ 上限`、字体类型与文字可提取性、格式一致。
 
+## v1.1：结果信封与容错
+
+- `export_artwork.py` 自身完成 `result.json`：从要求/脚本目录、`cwd`、`/input` 发现 `case.json`，读取 `case_id` 与 `output_contract`（`list[str]`/`list[dict]`/`dict`/JSON-Schema），按字段名关键词映射到真实产物/实测值；未映射字段写 `null` 并记 `_contract.missing`、`uncertainty`。
+- 任何异常（缺脚本、非法格式、作图脚本报错）都写失败 `preflight.json` 与 `result.json`（`status=failed`、`error_type`、`error`），打印一行 `ERROR:` 并以 4 退出，便于评测器读取结构化结果。
+- 要求解析支持常见别名、嵌套小节（`dimensions`/`export` 等）、单位后缀（`_cm`/`_in`/`_px`）与布尔/字体写法。
+- 布局除"不越界"外还检测文字间重叠（重叠 > 25% 较小框面积），以 `tight_layout` + 缩字号消除；正常图不会触发。
+
 ## 为什么不"作弊"
 
 - 不修改 TIFF 头里的 dpi 而不按该 dpi 渲染：TIFF 是用 matplotlib 以要求 dpi 真实渲染后写的 dpi 标签。

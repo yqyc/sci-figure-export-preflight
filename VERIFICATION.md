@@ -71,6 +71,14 @@
 
 `examples/demo_requirement_pdf.json` → `all_pass=true`，2.89 s；`..._pdf_outline.json` → `all_pass=true`，2.79 s；`..._tiff.json` → `all_pass=true`，1.3 s；三者 `make_result` 均 `RESULT success`、`selfcheck` 均 `PASS`。
 
+## 6. v1.1 增量验证
+
+- **自动 result.json**：`export_artwork.py` 直接运行后输出目录即含 `<file_name>`、`preflight.json`、`result.json`；`result.json` 的 `all_pass/status/checks` 与 preflight 完全一致（`status=success` 当且仅当 `all_pass=true` 且文件存在）。4 图 × 6 变体回归 24/24 `all_pass=true`（103.7 s），目录中均自动出现 `result.json`。
+- **case.json / output_contract**：同目录 `case.json` 含 13 个契约字段（`list[str]` 形态）并写入 `case_id=case-s06-demo`：映射 12/13（`exported_file=Fig2.pdf`、`preflight_file=preflight.json`、`checks` 为 checks 对象、`file_size_mb=0.019`、`fonts=TrueType`、`transparency=none`、`artifacts=outputs` 等），仅故意编造的 `unknown_custom_report` 为 `null` 并记入 `_contract.missing` 与 `uncertainty`。
+- **JSON-Schema 形态 + 嵌套/别名要求**：`requirements` 嵌套 + `dimensions.width_cm=8.9` + `resolution_dpi` + `fonts="embedded"` + `transparency_allowed="no"` → 解析为 `width_mm=89.0 / fonts=embed / transparency_allowed=false`；JSON-Schema `properties` 契约 4/4 全部映射（`artifact_path=nested.pdf`、`preflight_report=preflight.json`、`overall_pass=true`、`status_text=success`），`preflight all_pass=true`。
+- **异常兜底**：缺作图脚本 → 退出码 4、stderr 仅一行 `ERROR: FileNotFoundError: ...`、输出目录仍有 `preflight.json`（7 项 `pass:false`）与 `result.json`（`status=failed, success=false, error_type=FileNotFoundError`）；非法格式同理。
+- **重叠/裁切兜底**：9 个测试图布局后文字重叠计数全为 0（一个故意把两段文字放在同一位置的测试图除外）；超窄长标题在 60 mm 下自动缩字至完整显示。
+
 ## 5. 复现命令
 
 ```bash

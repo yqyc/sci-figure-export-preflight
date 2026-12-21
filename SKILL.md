@@ -21,6 +21,7 @@ description: "科研图规范导出与文件预检 Skill：读取 12 字段技�
 ```bash
 # 平台环境：Skill 装在 /skills/weekly-skill，输入在 /input，输出在 /app/output
 python3 /skills/weekly-skill/export_artwork.py /input/<要求.json> /input/<作图脚本.py> /app/output
+# 可选：复核/刷新 result.json 与契约自检（export_artwork.py 已自动写 result.json）
 python3 /skills/weekly-skill/scripts/make_result.py --input /input/<要求.json> --out /app/output
 python3 /skills/weekly-skill/scripts/selfcheck.py --out /app/output --req /input/<要求.json>
 ```
@@ -33,7 +34,9 @@ python3 /skills/weekly-skill/scripts/selfcheck.py --out /app/output --req /input
 
 1. `<要求.json 的 file_name>`（如 `Fig2.pdf` / `FigA.tif` / `FigB.eps`）
 2. `preflight.json`（对刚写出的文件重新打开实测）
-3. 运行 `make_result.py` 后还有 `result.json`
+3. `result.json`（平台统一约定结果信封；`export_artwork.py` 直接写出，含 `case_id`/`output_contract` 字段映射、`status`/`all_pass`/`checks`/`limitations`/`sources`）
+
+若输入或执行异常（缺脚本、非法格式、作图脚本报错等），脚本会**尽量写出结构化失败报告**（`preflight.json` 各项 `pass:false`、`result.json` `status=failed` + `error`）并以退出码 4 结束；正常导出但某项检查未过时退出码仍为 0，`all_pass=false`、`result.status=partial`。
 
 ## 目录与分工
 
@@ -100,19 +103,20 @@ python3 /skills/weekly-skill/scripts/selfcheck.py --out /app/output --req /input
 - 单位：`width_mm`/`height_mm` 毫米；`dpi` dpi 数值；`min_line_width_pt` pt 数值；`file_size_mb` MB 数值；`color_mode` 为 `"RGB"`/`"CMYK"`/`"Grayscale"`。
 - `all_pass` 必须等于所有 `pass` 的与。
 
-## `result.json`（用 `scripts/make_result.py` 生成）
+## `result.json`（`export_artwork.py` 自动写出；`scripts/make_result.py` 可刷新）
 
-顶层字段：`case_id`、`status`（`success`/`partial`/`failed`）、`skill`、`requirement`、`outputs`（artwork / preflight）、`all_pass`、`checks`（与 preflight 一致）、`sources`、`limitations`、`uncertainty`、`generated_at`。
-`status=success` 当且仅当导出文件存在且 `all_pass=true`；否则 `partial`（有文件但有检查未过）或 `failed`，并把未通过项写进 `limitations`。
+- **case / 契约发现**：自动在要求文件目录、作图脚本目录、`cwd`、`/input` 查找 `case.json`（也接受要求 JSON 内嵌的 `case_id`/`output_contract`），读取 `case_id` 与 `output_contract`（支持 `list[str]`、`list[dict]`、`dict`、JSON-Schema `properties` 等形态），逐字段映射到真实产物/检查结果（无法映射的置 `null` 并记入 `_contract.missing` 与 `uncertainty`）。
+- 顶层字段：`case_id`、`status`（`success`/`partial`/`failed`）、`success`、`all_pass`、`file`/`file_name`、`format`、`preflight_file`、`preflight`（完整报告）、`checks`、`metrics`、`required`、`passes`、`failures`、`limitations`、`uncertainty`、`artifacts`、`outputs`/`files`、`sources`、`requirement`、`summary`、`environment`、`generated_at`、`generator`，以及契约字段与 `_contract`。
+- `status=success` 当且仅当导出文件存在且 `all_pass=true`；否则 `partial`（有文件但有检查未过）或 `failed`（异常/无文件），并把未通过项写进 `limitations`。
 
 ## 异常处理
 
 | 情况 | 行为 |
 |---|---|
-| 要求 JSON 缺字段 | 缺省值（宽 89、最大高 240、dpi 300、color_mode RGB、transparency false、max_size 10 MB）；`format` 缺失时按 `file_name` 扩展名推断 |
-| 不支持的 format | 退出码 1，`ERROR: ValueError: unsupported format`，不伪造文件 |
-| 作图脚本不存在 / 缺 `make_figure()` | 退出码 1，`ERROR: ...` 明确报错 |
-| 图内文字超界（窄栏长标签） | `tight_layout` → 必要时缩字号，保证不裁边；仍不行才继续 |
+| 要求 JSON 缺字段 / 别名 / 嵌套 / 单位 | 缺省值（宽 89、最大高 240、dpi 300、color_mode RGB、transparency false、max_size 10 MB）；支持常见别名（如 `resolution_dpi`、`colour_mode`、`max_size_mb`）、嵌套（`dimensions`、`export` 等）与单位后缀（`_cm`/`_in`/`_px`）；`format` 缺失时按 `file_name` 扩展名推断 |
+| 不支持的 format | 退出码 4，`ERROR: ValueError: unsupported format`，写 failed 报告，不伪造文件 |
+| 作图脚本不存在 / 缺 `make_figure()` / 作图报错 | 退出码 4，`ERROR: ...` 一行明确报错，写 `result.json(status=failed)` 与失败 `preflight.json` |
+| 图内文字超界或互相重叠（窄栏长标签/密集标注） | `tight_layout` → 必要时缩字号，优先保证不裁边、不重叠；仍不行才继续 |
 | 文件超过大小上限 | PDF：`fitz` 无损清理（garbage=4, deflate）；TIFF 未要求压缩时改 LZW；仍超则 `pass:false` 如实记 |
 | 某项指标未达标 | 照实写 `pass:false` / `all_pass:false` / `result.status=partial` + `limitations`，**不修改测量值** |
 | 无法完成的检查 | 写入 `limitations`/`uncertainty`，不宣称已做未做的验证（例如不声称"已在外部软件中验证兼容"） |

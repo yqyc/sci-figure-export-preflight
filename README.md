@@ -6,11 +6,12 @@
 
 ```bash
 python3 export_artwork.py examples/demo_requirement_pdf.json examples/demo_fig.py out_demo
+# 可选：复核/刷新 result.json（export_artwork.py 已自动写出）与契约自检
 python3 scripts/make_result.py --input examples/demo_requirement_pdf.json --out out_demo
 python3 scripts/selfcheck.py --out out_demo --req examples/demo_requirement_pdf.json
 ```
 
-输出目录会得到：`demo_figure.pdf`、`preflight.json`、`result.json`。
+输出目录会得到：`demo_figure.pdf`、`preflight.json`、`result.json`。若同目录/`/input` 有 `case.json`，`result.json` 会带 `case_id` 并填充其 `output_contract` 字段。
 
 ## 它做什么
 
@@ -21,7 +22,7 @@ python3 scripts/selfcheck.py --out out_demo --req examples/demo_requirement_pdf.
    - **PDF / EPS**：保持矢量；`fonts=embed` 嵌 TrueType（非 Type 3，可提取文字）；`fonts=outline` 将全部文字转为矢量轮廓（无字体、无文字对象）；每条描边线宽 ≥ `min_line_width_pt`；
    - **透明**：`transparency_allowed=false` 时所有半透明颜色按 `alpha*c+(1-alpha)` 与白底拼合并移除 alpha/smask。
 4. **重新打开刚写出的文件**实测（pymupdf / Pillow / EPS 解析），写 `preflight.json`（`required/measured/pass/all_pass`）。
-5. `make_result.py` 生成平台约定 `result.json`；`selfcheck.py` 检查契约齐全与自洽。
+5. 直接写平台约定 `result.json`（`make_result.py` 可刷新）；`selfcheck.py` 检查契约齐全与自洽。异常时也尽量留下结构化失败报告。
 
 ## 文件
 
